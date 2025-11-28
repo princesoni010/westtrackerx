@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Report Issue - WasteTrackerX</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#00f260',
+                        dark: '#0f172a',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background: #0f172a;
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .file-drop-area {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            padding: 2rem;
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            border-radius: 1rem;
+            transition: 0.2s;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.02);
+        }
+        .file-drop-area:hover {
+            border-color: #00f260;
+            background: rgba(0, 242, 96, 0.05);
+        }
+
+        .leaflet-container {
+            z-index: 1; 
+            background: #0f172a;
+        }
+    </style>
+</head>
+<body class="bg-[url('https://images.unsplash.com/photo-1574359411659-15573a27846b?q=80&w=2070&auto=format&fit=crop')] bg-cover bg-fixed">
+
+    <div class="fixed inset-0 bg-slate-900/90 z-0"></div>
+
+    <div id="toast" class="fixed top-5 right-5 bg-green-500 text-white px-6 py-4 rounded-xl shadow-2xl transform translate-x-full transition-transform duration-300 z-50 flex items-center gap-3">
+        <i class="fa-solid fa-circle-check text-xl"></i>
+        <div>
+            <h4 class="font-bold">Submitted!</h4>
+            <p class="text-xs text-green-100">Redirecting to Profile...</p>
+        </div>
+    </div>
+    
+    <div id="duplicate-toast" class="fixed top-5 right-5 bg-red-600 text-white px-6 py-4 rounded-xl shadow-2xl transform translate-x-full transition-transform duration-300 z-50 flex items-center gap-3">
+        <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+        <div>
+            <h4 class="font-bold">Duplicate Report Detected!</h4>
+            <p class="text-xs text-red-100">This photo has already been reported.</p>
+        </div>
+    </div>
+
+    <div class="relative z-10 container mx-auto px-4 py-4 h-full flex flex-col">
+        
+        <div class="flex justify-between items-center mb-4 shrink-0">
+            <a href="dashboard.html" class="flex items-center gap-2 text-white hover:text-primary transition">
+                <i class="fa-solid fa-chevron-left"></i> <span class="font-bold">Cancel</span>
+            </a>
+            <h1 class="text-xl font-bold tracking-wide">Report Issue</h1>
+            <div class="w-10"></div> </div>
+
+        <div class="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-6 overflow-hidden min-h-0 pb-2">
+            
+            <div class="glass-panel rounded-3xl p-6 overflow-y-auto flex flex-col gap-6">
+                
+                <div>
+                    <label class="block text-sm font-bold text-gray-400 mb-2 uppercase tracking-wider">1. Evidence Photo</label>
+                    <div class="file-drop-area" onclick="document.getElementById('file-input').click()">
+                        <input type="file" id="file-input" accept="image/*" class="hidden" onchange="previewImage(this)">
+                        
+                        <div id="upload-placeholder" class="text-center">
+                            <i class="fa-solid fa-cloud-arrow-up text-3xl text-gray-500 mb-2"></i>
+                            <p class="text-sm text-gray-300">Click to Upload Image</p>
+                            <p class="text-xs text-gray-500">Supports JPG, PNG</p>
+                        </div>
+                        <img id="image-preview" class="hidden max-h-48 rounded-lg shadow-lg object-cover w-full">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-gray-400 mb-2 uppercase tracking-wider">2. Location Name/Address</label>
+                    <input type="text" id="location-name-input" required class="w-full bg-slate-800/50 border border-gray-600 rounded-xl p-4 text-white focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition placeholder-gray-600" placeholder="E.g., Near Main Market, Block A">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-bold text-gray-400 mb-2 uppercase tracking-wider">3. Description</label>
+                    <textarea id="desc-input" rows="3" class="w-full bg-slate-800/50 border border-gray-600 rounded-xl p-4 text-white focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition placeholder-gray-600" placeholder="Describe the issue (e.g. Overflowing dustbin)..."></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-gray-400 mb-2 uppercase tracking-wider">4. Map Location Status</label>
+                    <div class="bg-slate-800/80 p-4 rounded-xl flex items-center justify-between border border-gray-700">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-red-500/20 text-red-500 flex items-center justify-center animate-pulse">
+                                <i class="fa-solid fa-location-dot"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-300 font-bold" id="location-text">No location selected</p>
+                                <p class="text-xs text-gray-500" id="latlng-text">Tap on map to pin location</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-circle-exclamation text-gray-600 text-xl" id="loc-check"></i>
+                    </div>
+                </div>
+
+                <button onclick="submitReport()" class="mt-auto w-full py-4 bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl font-bold text-white shadow-lg shadow-green-500/30 hover:shadow-green-500/50 hover:scale-[1.02] transition transform">
+                    Submit Report <i class="fa-solid fa-paper-plane ml-2"></i>
+                </button>
+            </div>
+
+            <div class="glass-panel rounded-3xl p-2 relative h-[400px] lg:h-full flex flex-col overflow-hidden">
+                <div id="map" class="w-full h-full rounded-2xl"></div>
+                
+                <button onclick="getMyLocation()" class="absolute bottom-6 right-6 z-[500] bg-white text-gray-800 p-4 rounded-full shadow-xl hover:bg-gray-100 transition hover:rotate-12 group">
+                    <i class="fa-solid fa-crosshairs text-xl group-hover:text-primary transition"></i>
+                </button>
+
+                <div id="map-hint" class="absolute top-6 left-1/2 transform -translate-x-1/2 z-[500] bg-slate-900/80 backdrop-blur text-white px-4 py-2 rounded-full text-xs font-bold border border-white/20 pointer-events-none flex items-center shadow-lg">
+                    <i class="fa-solid fa-hand-pointer mr-2 animate-bounce"></i> Tap map to pin
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // 1. Auth Check
+        const session = JSON.parse(localStorage.getItem('wt_session'));
+        if (!session || !session.isLoggedIn) window.location.href = 'index.html';
+
+        // 2. State Management
+        let map, marker;
+        let selectedCoords = null;
+        let selectedImage = null; // Stores Base64 string for submission
+        let imageHash = null; // Stores a simplified Base64/Hash for comparison
+
+        // Function to show the duplicate error toast
+        function showDuplicateToast() {
+            const t = document.getElementById('duplicate-toast');
+            t.classList.remove('translate-x-full');
+            setTimeout(() => {
+                t.classList.add('translate-x-full');
+            }, 3000);
+        }
+
+        // 3. Map Initialization (Same as before)
+        function initMap() {
+            map = L.map('map').setView([21.22, 81.65], 13); 
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap'
+            }).addTo(map);
+
+            map.on('click', function(e) {
+                const { lat, lng } = e.latlng;
+                placeMarker(lat, lng);
+            });
+            
+            setTimeout(() => {
+                map.invalidateSize();
+            }, 500);
+        }
+
+        function placeMarker(lat, lng) {
+            if (marker) map.removeLayer(marker);
+            
+            marker = L.marker([lat, lng]).addTo(map);
+            selectedCoords = { lat, lng };
+
+            document.getElementById('location-text').innerText = "Location Pinned";
+            document.getElementById('location-text').classList.add('text-green-400');
+            document.getElementById('latlng-text').innerText = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+            
+            const checkIcon = document.getElementById('loc-check');
+            checkIcon.className = "fa-solid fa-circle-check text-green-500 text-2xl transition-all scale-110";
+            
+            document.getElementById('map-hint').style.opacity = '0';
+        }
+
+        function getMyLocation() {
+             // ... GPS Logic (unchanged)
+            if (navigator.geolocation) {
+                const btnIcon = document.querySelector('.fa-crosshairs');
+                btnIcon.classList.add('fa-spin'); 
+
+                navigator.geolocation.getCurrentPosition(position => {
+                    const { latitude, longitude } = position.coords;
+                    map.flyTo([latitude, longitude], 16);
+                    placeMarker(latitude, longitude);
+                    btnIcon.classList.remove('fa-spin');
+                }, () => {
+                    alert("GPS permission denied or unavailable.");
+                    btnIcon.classList.remove('fa-spin');
+                });
+            }
+        }
+
+        // 4. Image Logic (Updated to save Base64)
+        function previewImage(input) {
+            const file = input.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    selectedImage = e.target.result; 
+                    
+                    // Simple Hash/Truncation for comparison (Using the Base64 string directly)
+                    imageHash = selectedImage; 
+                    
+                    // UI Updates
+                    const preview = document.getElementById('image-preview');
+                    preview.src = selectedImage;
+                    preview.classList.remove('hidden');
+                    document.getElementById('upload-placeholder').classList.add('hidden');
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // 5. Submit Logic (Includes Duplicate Check)
+        function submitReport() {
+            const locationName = document.getElementById('location-name-input').value.trim();
+            const desc = document.getElementById('desc-input').value.trim();
+
+            // Validation
+            if (!selectedImage) { alert("Please upload a photo first!"); return; }
+            if (!locationName) { alert("Please enter the Location Name/Address!"); return; } 
+            if (!desc) { alert("Please enter a description!"); return; }
+            if (!selectedCoords) { alert("Please select a location on the map!"); return; }
+
+            // Get Database
+            const db = JSON.parse(localStorage.getItem('wt_db')) || { users: [], issues: [] };
+
+            // --- NEW: DUPLICATE IMAGE CHECK ---
+            const isDuplicate = db.issues.some(issue => issue.img === imageHash);
+
+            if (isDuplicate) {
+                showDuplicateToast();
+                // We use alert as a fallback, but the toast is the main message
+                alert("This photo has already been reported. Please submit a new one if the issue persists elsewhere.");
+                return;
+            }
+            // --- END DUPLICATE CHECK ---
+
+            const assignedNigam = "Raipur Nagar Nigam: Sajabahar"; 
+            
+            // Create Issue Object
+            const newIssue = {
+                id: Date.now(),
+                user: session.user,
+                nigam: assignedNigam,
+                locationName: locationName,
+                desc: desc,
+                status: "pending", 
+                lat: selectedCoords.lat,
+                lng: selectedCoords.lng,
+                date: new Date().toLocaleDateString(),
+                img: selectedImage // Save the full Base64 string
+            };
+
+            // Push to DB
+            db.issues.push(newIssue);
+
+            // Update User Points
+            const userIdx = db.users.findIndex(u => u.name === session.user);
+            if(userIdx > -1) {
+                db.users[userIdx].contributions = (db.users[userIdx].contributions || 0) + 1;
+                db.users[userIdx].points = (db.users[userIdx].points || 0) + 50;
+            }
+
+            // Save & Redirect
+            localStorage.setItem('wt_db', JSON.stringify(db));
+            
+            // Show Success Animation
+            const t = document.getElementById('toast');
+            t.classList.remove('translate-x-full');
+            
+            setTimeout(() => {
+                window.location.href = 'profile.html'; 
+            }, 1500);
+        }
+
+        // Start Map when page loads
+        document.addEventListener('DOMContentLoaded', initMap);
+
+    </script>
+</body>
+</html>

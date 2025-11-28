@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nagar Nigam Performance</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body { background: #0f172a; color: white; font-family: 'Segoe UI', sans-serif; }
+        .glass { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-900 p-4 md:p-8">
+
+    <div class="max-w-5xl mx-auto">
+        <div class="flex justify-between items-end mb-8 border-b border-gray-700 pb-4">
+            <div>
+                <a href="dashboard.html" class="text-gray-400 text-sm mb-2 inline-block hover:text-white"><i class="fa-solid fa-arrow-left"></i> Dashboard</a>
+                <h1 class="text-3xl font-bold text-white">Authority Performance</h1>
+                <p class="text-gray-400 text-sm mt-1">Ranked by Problem Solving Efficiency</p>
+            </div>
+            <div class="text-right hidden md:block">
+                <div class="text-xs text-gray-500 uppercase">Formula</div>
+                <div class="font-mono text-emerald-400">(Solved / Total) × 100</div>
+            </div>
+        </div>
+
+        <div id="nigam-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            </div>
+    </div>
+
+    <script>
+        const db = JSON.parse(localStorage.getItem('wt_db')) || { issues: [], nigams: [] };
+        
+        // 1. Get List of Unique Nigams
+        // Hum default list + koi naya nigam agar issues mein hai to wo lenge
+        let nigamList = db.nigams.map(n => n.name);
+        
+        // Check issues array for any nigam names not in default list (Dynamic update)
+        db.issues.forEach(issue => {
+            if (!nigamList.includes(issue.nigam)) {
+                nigamList.push(issue.nigam);
+            }
+        });
+
+        // 2. Calculate Scores
+        let leaderboard = nigamList.map(nigamName => {
+            // Filter issues for this specific Nigam
+            const nigamIssues = db.issues.filter(i => i.nigam === nigamName);
+            
+            // Get counts (Real data from reported issues)
+            // Note: For prototype, we mix dummy data stats if real issues are 0 to show something
+            let total = nigamIssues.length;
+            let solved = nigamIssues.filter(i => i.status === 'solved').length;
+
+            // Hackathon Trick: Agar real issues 0 hai, to dummy data use karo taaki khali na dikhe
+            if (total === 0) {
+                const dummy = db.nigams.find(n => n.name === nigamName);
+                if (dummy) {
+                    total = dummy.total;
+                    solved = dummy.solved;
+                }
+            }
+
+            let percentage = 0;
+            if (total > 0) percentage = ((solved / total) * 100).toFixed(1);
+
+            return {
+                name: nigamName,
+                total: total,
+                solved: solved,
+                percentage: parseFloat(percentage)
+            };
+        });
+
+        // 3. Sort by Percentage (Highest first)
+        leaderboard.sort((a, b) => b.percentage - a.percentage);
+
+        // 4. Render
+        const grid = document.getElementById('nigam-grid');
+        
+        leaderboard.forEach((item, index) => {
+            // Color Coding based on Score
+            let barColor = 'bg-red-500';
+            let glowColor = 'shadow-red-500/20';
+            if(item.percentage > 40) { barColor = 'bg-yellow-500'; glowColor = 'shadow-yellow-500/20'; }
+            if(item.percentage > 75) { barColor = 'bg-emerald-500'; glowColor = 'shadow-emerald-500/20'; }
+
+            grid.innerHTML += `
+                <div class="glass p-6 rounded-xl flex items-center gap-6 hover:bg-slate-800/50 transition group relative overflow-hidden">
+                    <div class="absolute right-0 top-0 bg-white/5 px-3 py-1 rounded-bl-lg text-xs font-bold text-gray-400">#${index + 1}</div>
+                    
+                    <div class="relative w-20 h-20 flex-shrink-0 flex items-center justify-center rounded-full bg-slate-800 shadow-lg ${glowColor}"
+                         style="background: radial-gradient(closest-side, #1e293b 79%, transparent 80% 100%), conic-gradient(${item.percentage > 75 ? '#10b981' : item.percentage > 40 ? '#eab308' : '#ef4444'} ${item.percentage}%, #334155 0);">
+                        <span class="font-bold text-lg">${item.percentage}%</span>
+                    </div>
+
+                    <div class="flex-1">
+                        <h3 class="text-xl font-bold text-white mb-1">${item.name}</h3>
+                        <div class="flex gap-4 text-sm text-gray-400 mb-3">
+                            <span><i class="fa-solid fa-check text-emerald-500"></i> ${item.solved} Solved</span>
+                            <span><i class="fa-solid fa-clipboard-list text-blue-500"></i> ${item.total} Total</span>
+                        </div>
+                        
+                        <div class="w-full bg-gray-700 h-2 rounded-full overflow-hidden">
+                            <div class="${barColor} h-full rounded-full" style="width: ${item.percentage}%"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+    </script>
+</body>
+</html>

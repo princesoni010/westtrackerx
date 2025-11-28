@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WasteTrackerX - Login</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: '#00f260',
+                        dark: '#0575E6',
+                    },
+                    animation: {
+                        'blob': 'blob 7s infinite',
+                    },
+                    keyframes: {
+                        blob: {
+                            '0%': { transform: 'translate(0px, 0px) scale(1)' },
+                            '33%': { transform: 'translate(30px, -50px) scale(1.1)' },
+                            '66%': { transform: 'translate(-20px, 20px) scale(0.9)' },
+                            '100%': { transform: 'translate(0px, 0px) scale(1)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background: #0f172a;
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+            overflow: hidden; /* Hide scrollbars for full screen effect */
+        }
+        
+        /* Glassmorphism Card */
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .input-group {
+            position: relative;
+        }
+
+        .input-field {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 12px 15px 12px 45px;
+            border-radius: 8px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .input-field:focus {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: #00f260;
+            box-shadow: 0 0 10px rgba(0, 242, 96, 0.2);
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+        }
+    </style>
+</head>
+<body class="h-screen flex items-center justify-center relative">
+
+    <div class="absolute top-0 -left-4 w-72 h-72 bg-purple-500 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-blob"></div>
+    <div class="absolute top-0 -right-4 w-72 h-72 bg-yellow-500 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-blob animation-delay-2000"></div>
+    <div class="absolute -bottom-8 left-20 w-72 h-72 bg-pink-500 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-blob animation-delay-4000"></div>
+
+    <div class="glass p-8 rounded-2xl w-full max-w-md z-10 mx-4 transform transition hover:scale-[1.01] duration-500">
+        
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-green-400 to-blue-500 mb-2">
+                WasteTrackerX
+            </h1>
+            <p class="text-gray-400 text-sm">Clean City, Smart Living</p>
+        </div>
+
+        <div class="flex bg-gray-800/50 rounded-lg p-1 mb-6">
+            <button id="btn-user" onclick="setRole('user')" class="flex-1 py-2 text-sm font-bold rounded-md bg-gradient-to-r from-green-500 to-emerald-600 text-white shadow-lg transition-all">
+                Citizen
+            </button>
+            <button id="btn-admin" onclick="setRole('admin')" class="flex-1 py-2 text-sm font-bold rounded-md text-gray-400 hover:text-white transition-all">
+                Nagar Nigam
+            </button>
+        </div>
+
+        <form onsubmit="handleLogin(event)" class="space-y-5">
+            <div class="input-group">
+                <i class="fa-solid fa-user input-icon"></i>
+                <input type="text" id="username" placeholder="Enter Username / ID" class="input-field" required autocomplete="off">
+            </div>
+            
+            <div class="input-group">
+                <i class="fa-solid fa-lock input-icon"></i>
+                <input type="password" placeholder="Password" class="input-field" value="12345" required>
+            </div>
+
+            <button type="submit" class="w-full py-3 rounded-lg bg-gradient-to-r from-blue-600 to-purple-600 font-bold text-white hover:shadow-lg hover:from-blue-500 hover:to-purple-500 transition-all transform hover:-translate-y-1">
+                Access Portal <i class="fa-solid fa-arrow-right ml-2"></i>
+            </button>
+        </form>
+
+        <p class="text-center text-xs text-gray-500 mt-6">
+            Prototype Version 1.0 • Hackathon Build
+        </p>
+    </div>
+
+    <script>
+        // Default Mock Data (Agar DB khali hai to ye data dalega)
+        const INIT_DATA = {
+            users: [
+                { name: "Rahul", points: 1200, contributions: 15 },
+                { name: "Anjali", points: 950, contributions: 8 },
+                { name: "Vikram", points: 2100, contributions: 25 }
+            ],
+            nigams: [
+                { name: "Indore Nagar Nigam", solved: 45, total: 50 },
+                { name: "Bhopal Nagar Nigam", solved: 30, total: 60 },
+                { name: "Jabalpur Nagar Nigam", solved: 20, total: 55 }
+            ],
+            issues: [] // Empty initially
+        };
+
+        // Initialize Database on first load
+        if (!localStorage.getItem('wt_db')) {
+            localStorage.setItem('wt_db', JSON.stringify(INIT_DATA));
+            console.log("Database Initialized");
+        }
+
+        let currentRole = 'user';
+
+        function setRole(role) {
+            currentRole = role;
+            const userBtn = document.getElementById('btn-user');
+            const adminBtn = document.getElementById('btn-admin');
+
+            if (role === 'user') {
+                userBtn.className = "flex-1 py-2 text-sm font-bold rounded-md bg-gradient-to-r from-green-500 to-emerald-600 text-white shadow-lg transition-all";
+                adminBtn.className = "flex-1 py-2 text-sm font-bold rounded-md text-gray-400 hover:text-white transition-all";
+            } else {
+                adminBtn.className = "flex-1 py-2 text-sm font-bold rounded-md bg-gradient-to-r from-purple-500 to-pink-600 text-white shadow-lg transition-all";
+                userBtn.className = "flex-1 py-2 text-sm font-bold rounded-md text-gray-400 hover:text-white transition-all";
+            }
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            
+            // Save Session
+            const sessionData = {
+                user: username,
+                role: currentRole,
+                isLoggedIn: true
+            };
+            localStorage.setItem('wt_session', JSON.stringify(sessionData));
+
+            // Setup user in DB if new (Auto Register logic)
+            if(currentRole === 'user') {
+                const db = JSON.parse(localStorage.getItem('wt_db'));
+                const exists = db.users.find(u => u.name === username);
+                if(!exists) {
+                    db.users.push({ name: username, points: 0, contributions: 0 });
+                    localStorage.setItem('wt_db', JSON.stringify(db));
+                }
+            }
+
+            // Redirect Logic
+            if (currentRole === 'user') {
+                // Animation delay for smooth feel
+                setTimeout(() => {
+                    window.location.href = 'dashboard.html';
+                }, 500);
+            } else {
+                // Admin page ka alag dashboard hoga baad main, abhi ke liye dashboard hi bhejte hai
+                // ya agar admin specific page bologe to wo bana denge.
+                // Filhal Dashboard par bhej rahe hai.
+                setTimeout(() => {
+                    window.location.href = 'dashboard.html';
+                }, 500);
+            }
+        }
+    </script>
+</body>
+</html>
